@@ -40,7 +40,9 @@ jobs:
           set -e
           cd ~/projects/minimal-hackernews
           git pull --ff-only origin main
-          rm -rf node_modules .next
+          rm -rf node_modules .next.old
+          if [ -d .next ]; then mv .next .next.old; fi
+          rm -rf .next.old
           npm ci --prefer-offline
           npm run build
           pm2 restart hackernews --update-env
