@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import { useAuth } from "./AuthContext";
 
 function UserIcon() {
@@ -20,10 +20,6 @@ export default function ProfileButton() {
   const [password, setPassword] = useState("");
   const [error, setError] = useState("");
   const [loading, setLoading] = useState(false);
-
-  useEffect(() => {
-    if (loginOpen) setOpen(true);
-  }, [loginOpen]);
 
   function handleClose() {
     setOpen(false);
@@ -144,7 +140,7 @@ export default function ProfileButton() {
       )}
 
       {/* Login modal */}
-      {open && (
+      {(open || loginOpen) && (
         <div
           onClick={handleClose}
           style={{

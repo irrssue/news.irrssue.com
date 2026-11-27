@@ -140,7 +140,12 @@ export default function NavBar() {
   const [postOpen, setPostOpen] = useState(false);
   const { user, openLogin } = useAuth();
 
-  useEffect(() => { setOpen(false); }, [pathname]);
+  // Close the mobile menu when the route changes.
+  const [menuPath, setMenuPath] = useState(pathname);
+  if (menuPath !== pathname) {
+    setMenuPath(pathname);
+    setOpen(false);
+  }
 
   function handlePostClick() {
     if (!user) {
