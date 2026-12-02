@@ -1,55 +1,20 @@
 "use client";
 
-import { useEffect, useState } from "react";
 import Link from "next/link";
 import NavBar from "../NavBar";
 import BookmarkButton from "../BookmarkButton";
-import VoteButton from "../VoteButton";
-import { HNItem, getAge, getDomain, sanitizeUrl } from "../hn";
+import { useAuth } from "../AuthContext";
+import { useBookmarks } from "../BookmarksContext";
+import { getDomain, sanitizeUrl } from "../hn";
 
-const KEY = "hn-bookmarks";
-const BASE = "https://hacker-news.firebaseio.com/v0";
-
-function getBookmarkIds(): number[] {
-  try {
-    return JSON.parse(localStorage.getItem(KEY) ?? "[]");
-  } catch {
-    return [];
-  }
-}
-
-async function fetchItem(id: number): Promise<HNItem | null> {
-  try {
-    const res = await fetch(`${BASE}/item/${id}.json`);
-    return await res.json();
-  } catch {
-    return null;
-  }
+function savedOn(iso: string): string {
+  const d = new Date(iso);
+  return Number.isNaN(d.getTime()) ? "" : d.toLocaleDateString(undefined, { month: "short", day: "numeric" });
 }
 
 export default function SavedPage() {
-  const [stories, setStories] = useState<HNItem[]>([]);
-  const [loading, setLoading] = useState(true);
-  const [ids, setIds] = useState<number[] | null>(null);
-
-  useEffect(() => {
-    let cancelled = false;
-    const bookmarkIds = getBookmarkIds();
-    Promise.all(bookmarkIds.map(fetchItem)).then((results) => {
-      if (cancelled) return;
-      setIds(bookmarkIds);
-      setStories(results.filter(Boolean) as HNItem[]);
-      setLoading(false);
-    });
-    return () => {
-      cancelled = true;
-    };
-  }, []);
-
-  function handleUnsave(id: number) {
-    setStories((prev) => prev.filter((s) => s.id !== id));
-    setIds((prev) => prev?.filter((i) => i !== id) ?? null);
-  }
+  const { user, openLogin } = useAuth();
+  const { bookmarks, max, ready } = useBookmarks();
 
   return (
     <>
@@ -57,50 +22,52 @@ export default function SavedPage() {
       <main className="page-main">
         <div className="context">
           <span className="range-name"><b>Saved</b></span>
-          <span className="count">{loading ? "—" : `${stories.length} links`}</span>
+          <span className="count">{" "}{user && ready ? `${bookmarks.length} of ${max} links` : "—"}</span>
         </div>
 
-        {loading && (
+        {!user && (
+          <div className="empty-thread">
+            <button
+              type="button"
+              onClick={openLogin}
+              style={{ background: "none", border: "none", padding: 0, color: "inherit", font: "inherit", textDecoration: "underline", cursor: "pointer" }}
+            >
+              sign in
+            </button>{" "}
+            to save links and see them on every device
+          </div>
+        )}
+
+        {user && !ready && (
           <div style={{ fontFamily: "var(--font-mono)", fontSize: 12, color: "var(--ink-4)", padding: "40px 0", textAlign: "center" }}>
             loading...
           </div>
         )}
 
-        {!loading && ids?.length === 0 && (
-          <div className="empty-thread">
-            no saved stories yet — bookmark something first
-          </div>
+        {user && ready && bookmarks.length === 0 && (
+          <div className="empty-thread">no saved links yet — bookmark something first (up to {max})</div>
         )}
 
-        {!loading && stories.length > 0 && (
+        {user && ready && bookmarks.length > 0 && (
           <div className="listA">
-            {stories.map((story) => {
-              const age = getAge(story.time);
-              const domain = getDomain(story.url);
-              const cmtCount = story.descendants ?? 0;
+            {bookmarks.map((b) => {
+              const href = sanitizeUrl(b.url) ?? `https://news.ycombinator.com/item?id=${b.id}`;
+              const domain = getDomain(b.url);
               return (
-                <div className="row" key={story.id}>
-                  <VoteButton id={story.id} score={story.score} />
-                  <BookmarkButton id={story.id} className="save-btn" onUnsave={() => handleUnsave(story.id)} />
+                <div className="row" key={b.id}>
+                  <span aria-hidden="true" />
+                  <BookmarkButton id={b.id} title={b.title} url={b.url} className="save-btn" />
                   <div>
                     <p className="ttl">
-                      <a
-                        href={sanitizeUrl(story.url) ?? `https://news.ycombinator.com/item?id=${story.id}`}
-                        target="_blank"
-                        rel="noopener noreferrer"
-                      >
-                        {story.title}
-                      </a>
+                      <a href={href} target="_blank" rel="noopener noreferrer">{b.title}</a>
                       {domain && <span className="dom">{domain}</span>}
                     </p>
                     <div className="meta">
-                      <span className="by">by <b>{story.by}</b></span>
-                      <span className="sep">·</span>
-                      <span>{age}</span>
+                      <span>saved {savedOn(b.saved_at)}</span>
                     </div>
                   </div>
-                  <Link href={`/story/${story.id}`} className="cmts" aria-label={`${cmtCount} comments`}>
-                    <b>{cmtCount}</b>
+                  <Link href={`/story/${b.id}`} className="cmts" aria-label="comments">
+                    <b>↗</b>
                     comments
                   </Link>
                 </div>

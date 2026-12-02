@@ -129,7 +129,7 @@ export default function StoryRow({
     <>
       <div className="row">
         <VoteButton id={story.id} score={story.score} />
-        <BookmarkButton id={story.id} className="save-btn" />
+        <BookmarkButton id={story.id} title={story.title} url={sanitizeUrl(story.url)} className="save-btn" />
         <div>
           <p className="ttl">
             {titleLinksToComments ? (

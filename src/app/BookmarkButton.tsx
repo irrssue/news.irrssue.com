@@ -1,42 +1,25 @@
 "use client";
 
-import { useSyncExternalStore } from "react";
+import { useBookmarks } from "./BookmarksContext";
 
-const KEY = "hn-bookmarks";
-
-function getBookmarks(): number[] {
-  try {
-    return JSON.parse(localStorage.getItem(KEY) ?? "[]");
-  } catch {
-    return [];
-  }
-}
-
-function subscribe(onChange: () => void) {
-  window.addEventListener("storage", onChange);
-  return () => window.removeEventListener("storage", onChange);
-}
-
-export default function BookmarkButton({ id, onUnsave, className }: { id: number; onUnsave?: () => void; className?: string }) {
-  const saved = useSyncExternalStore(
-    subscribe,
-    () => getBookmarks().includes(id),
-    () => false,
-  );
+export default function BookmarkButton({
+  id,
+  title,
+  url,
+  className,
+}: {
+  id: number;
+  title: string;
+  url?: string;
+  className?: string;
+}) {
+  const { isSaved, toggle: toggleBookmark } = useBookmarks();
+  const saved = isSaved(id);
 
   function toggle(e: React.MouseEvent) {
     e.preventDefault();
     e.stopPropagation();
-    const next = getBookmarks();
-    const idx = next.indexOf(id);
-    if (idx === -1) {
-      next.push(id);
-    } else {
-      next.splice(idx, 1);
-    }
-    localStorage.setItem(KEY, JSON.stringify(next));
-    window.dispatchEvent(new Event("storage"));
-    if (idx !== -1 && onUnsave) onUnsave();
+    void toggleBookmark({ id, title, url });
   }
 
   return (

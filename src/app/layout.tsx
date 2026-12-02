@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import { Fraunces, JetBrains_Mono, Inter } from "next/font/google";
 import "./globals.css";
 import { AuthProvider } from "./AuthContext";
+import { BookmarksProvider } from "./BookmarksContext";
 import Footer from "./Footer";
 
 const fraunces = Fraunces({
@@ -36,10 +37,12 @@ export default function RootLayout({
     <html lang="en" className={`${fraunces.variable} ${mono.variable} ${inter.variable}`}>
       <body className="min-h-screen">
         <AuthProvider>
-          <div className="app-shell">
-            {children}
-          </div>
-          <Footer />
+          <BookmarksProvider>
+            <div className="app-shell">
+              {children}
+            </div>
+            <Footer />
+          </BookmarksProvider>
         </AuthProvider>
       </body>
     </html>

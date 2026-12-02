@@ -6,26 +6,12 @@ import { useState, useEffect, useRef, useTransition, Suspense } from "react";
 import ProfileButton from "./ProfileButton";
 import PostModal from "./PostModal";
 import { useAuth } from "./AuthContext";
-
-const BOOKMARK_KEY = "hn-bookmarks";
+import { useBookmarks } from "./BookmarksContext";
 
 function SavedNavButton() {
-  const [hasSaved, setHasSaved] = useState(false);
+  const { bookmarks } = useBookmarks();
+  const hasSaved = bookmarks.length > 0;
   const pathname = usePathname();
-
-  useEffect(() => {
-    function check() {
-      try {
-        const items = JSON.parse(localStorage.getItem(BOOKMARK_KEY) ?? "[]");
-        setHasSaved(Array.isArray(items) && items.length > 0);
-      } catch {
-        setHasSaved(false);
-      }
-    }
-    check();
-    window.addEventListener("storage", check);
-    return () => window.removeEventListener("storage", check);
-  }, []);
 
   const isActive = pathname === "/saved";
 
